@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Labirinto 3D da Melhor Duo</title>
+    <!-- Tailwind CSS para interface moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js para o ambiente 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Fonte Google Fonts: Nunito e Fredoka para um visual gamer amigável -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background-color: #13111c;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Canvas 3D ocupa a tela inteira */
+        #game-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            display: block;
+        }
+
+        /* Canvas 2D transparente por cima de tudo para os confetes */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        /* Camada de Interface (HUD) */
+        #hud-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1rem;
+        }
+
+        .pointer-auto {
+            pointer-events: auto;
+        }
+
+        /* Botões estilizados com efeito 3D/Bubble */
+        .btn-gamer {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 8px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-gamer:active {
+            transform: translateY(3px) scale(0.97);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 3px 6px rgba(0, 0, 0, 0.25);
+        }
+
+        /* D-pad Virtual para Mobile/Tablet */
+        .dpad-btn {
+            background: rgba(30, 27, 46, 0.78);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(167, 139, 250, 0.4);
+            color: #f3f4f6;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s, background-color 0.1s;
+        }
+
+        .dpad-btn.pressed, .dpad-btn:active {
+            background: rgba(139, 92, 246, 0.85);
+            border-color: #ddd6fe;
+            transform: scale(0.92);
+        }
+
+        /* Animação do Modal da Cartinha */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.85) translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-animate {
+            animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Scrollbar personalizada para a cartinha em telas pequenas */
+        .letter-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .letter-scroll::-webkit-scrollbar-track {
+            background: rgba(139, 92, 246, 0.1);
+            border-radius: 10px;
+        }
+        .letter-scroll::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.4);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas Principal 3D -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Canvas de Confetes -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- HUD (Interface Superior e Controles) -->
+    <div id="hud-layer">
+        <!-- Barra Superior -->
+        <div class="flex flex-wrap items-start justify-between gap-2 w-full max-w-6xl mx-auto">
+            <!-- Título e Dica -->
+            <div class="pointer-auto bg-slate-900/80 backdrop-blur-md border border-violet-500/30 rounded-2xl px-4 py-2.5 text-white shadow-xl">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🎮</span>
+                    <h1 class="font-display text-base sm:text-lg font-bold bg-gradient-to-r from-violet-300 via-fuchsia-300 to-amber-200 bg-clip-text text-transparent">
+                        Missão da Melhor Duo
+                    </h1>
+                </div>
+                <p class="text-xs text-slate-300 mt-0.5">
+                    Chegue até a <span class="text-amber-300 font-bold">Caixa de Presente ✨</span> no fim do labirinto!
+                </p>
+            </div>
+
+            <!-- Botões Rápidos do Topo -->
+            <div class="pointer-auto flex items-center gap-2">
+                <!-- Botão Permanente de Soltar Confetes -->
+                <button id="btn-confetti-hud" class="btn-gamer bg-gradient-to-r from-amber-500 via-pink-500 to-violet-600 hover:brightness-110 text-white px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer">
+                    <span>🎉</span>
+                    <span>Soltar Confetes!</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Controles Inferiores (Instrução no PC + D-Pad para Celular/Touch) -->
+        <div class="flex items-end justify-between w-full max-w-6xl mx-auto pb-2">
+            <!-- Dica de teclado (visível em telas maiores) -->
+            <div class="hidden md:flex items-center gap-2 bg-slate-900/75 backdrop-blur-md border border-slate-700/60 px-4 py-2 rounded-2xl text-slate-300 text-xs">
+                <span>Andar:</span>
+                <kbd class="px-2 py-0.5 bg-slate-800 border border-slate-600 rounded text-violet-300 font-bold">W A S D</kbd>
+                <span>• Girar Câmera:</span>
+                <kbd class="px-2 py-0.5 bg-slate-800 border border-slate-600 rounded text-violet-300 font-bold">Q / E</kbd>
+                <span>ou Arraste</span>
+            </div>
+
+            <!-- D-Pad Virtual (Responsivo para Touch e clique) -->
+            <div class="pointer-auto ml-auto md:ml-0 grid grid-cols-3 gap-2 w-36 h-36 sm:w-40 sm:h-40">
+                <div></div>
+                <button id="btn-up" class="dpad-btn text-xl font-bold" aria-label="Cima">▲</button>
+                <div></div>
+                <button id="btn-left" class="dpad-btn text-xl font-bold" aria-label="Esquerda">◀</button>
+                <div class="flex items-center justify-center">
+                    <div class="w-3 h-3 rounded-full bg-violet-400/40"></div>
+                </div>
+                <button id="btn-right" class="dpad-btn text-xl font-bold" aria-label="Direita">▶</button>
+                <div></div>
+                <button id="btn-down" class="dpad-btn text-xl font-bold" aria-label="Baixo">▼</button>
+                <div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal da Cartinha Final (Oculto inicialmente) -->
+    <div id="letter-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="modal-animate relative w-full max-w-lg bg-gradient-to-b from-[#fffdf9] to-[#fdf6ec] border-4 border-amber-300 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-800 overflow-hidden">
+            
+            <!-- Detalhe decorativo no topo -->
+            <div class="absolute top-0 left-0 right-0 h-2.5 bg-gradient-to-r from-violet-500 via-pink-500 to-amber-400"></div>
+
+            <!-- Cabeçalho da Cartinha -->
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-3xl">💌</span>
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-bold text-violet-900 leading-tight">
+                            Você chegou ao fim!
+                        </h2>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">
+                            Semana 1 Concluída • Semana 2 Desbloqueada 🏆
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Corpo do Texto da Cartinha (Com rolagem suave se necessário) -->
+            <div class="letter-scroll bg-white/80 border border-amber-200/80 rounded-2xl p-4 sm:p-5 max-h-[55vh] overflow-y-auto shadow-inner space-y-3.5 text-sm sm:text-base leading-relaxed text-slate-700 font-medium">
+                <p>Duozonaaa, mais uma cartinhaaaa kkkkk daqui a pouco ce enjoaaaa afffff😔</p>
+                
+                <p>Ontem chegou seu presentinho neee, o cabo kkkk e que bom que agora ta usando os 120hz</p>
+                
+                <p>Pss pedir pra voce nunca enjoar das minhas cartinhas? E nem enjoar de tanto me ver ou ouvir falar que vc é a melhor??? Kkkkk</p>
+                
+                <p>Essa mini cartinha aq é so pra falar que ja concluimos a primeira semana de presentessss e agora vamos pra semana 2 (que tem presentes melhores) e tb to vendo seu presente de natal jaaa…</p>
+                
+                <p>E vc sabe neeee? Quero falar a tu é a melhor duo, amiga e melhor tudo do mundooo, aproveita esse mes de presentesss que vc merece… quero que seu unico trabalho esse mes seja ficar feliz com os presentes hehe</p>
+                
+                <p class="font-extrabold text-violet-700 text-base sm:text-lg pt-1">
+                    Tu é a melhorzona do universo
+                </p>
+
+                <p class="font-extrabold text-pink-600 text-base sm:text-lg pt-1">
+                    TU É A MELHOR AMIGA E DUO E TUDO DO UNIVERSOOO
+                </p>
+            </div>
+
+            <!-- Botões de Ação da Cartinha -->
+            <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button id="btn-confetti-modal" class="btn-gamer w-full sm:w-auto flex-1 bg-gradient-to-r from-amber-500 via-pink-500 to-violet-600 text-white font-extrabold py-3 px-6 rounded-2xl text-base flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="text-xl">🎉</span>
+                    <span>Soltar Confetes!</span>
+                </button>
+
+                <button id="btn-replay" class="btn-gamer w-full sm:w-auto bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 px-5 rounded-2xl text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>🔄</span>
+                    <span>Jogar de Novo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. SISTEMA DE CONFETES 2D (CHUVA DE CELEBRAÇÃO)
+         * ============================================================================
+         */
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiPieces = [];
+
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        resizeConfettiCanvas();
+        window.addEventListener('resize', resizeConfettiCanvas);
+
+        const CONFETTI_COLORS = [
+            '#f43f5e', '#ec4899', '#a855f7', '#8b5cf6',
+            '#3b82f6', '#06b6d4', '#10b981', '#facc15', '#fb923c'
+        ];
+
+        function launchConfetti(amount = 110) {
+            for (let i = 0; i < amount; i++) {
+                const fromLeft = i % 2 === 0;
+                confettiPieces.push({
+                    x: fromLeft ? confettiCanvas.width * 0.25 : confettiCanvas.width * 0.75,
+                    y: confettiCanvas.height * 0.55,
+                    vx: (Math.random() - 0.5) * 18 + (fromLeft ? 3 : -3),
+                    vy: -Math.random() * 16 - 6,
+                    size: 6 + Math.random() * 7,
+                    color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 14,
+                    shape: Math.random() > 0.35 ? 'rect' : 'circle',
+                    gravity: 0.36 + Math.random() * 0.14,
+                    drag: 0.985,
+                    alpha: 1
+                });
+            }
+        }
+
+        function updateAndDrawConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+            for (let i = confettiPieces.length - 1; i >= 0; i--) {
+                const p = confettiPieces[i];
+                p.vx *= p.drag;
+                p.vy += p.gravity;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotationSpeed;
+
+                if (p.y > confettiCanvas.height + 30) {
+                    confettiPieces.splice(i, 1);
+                    continue;
+                }
+
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate((p.rotation * Math.PI) / 180);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.globalAlpha = p.alpha;
+
+                if (p.shape === 'rect') {
+                    confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                } else {
+                    confettiCtx.beginPath();
+                    confettiCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+                    confettiCtx.fill();
+                }
+                confettiCtx.restore();
+            }
+        }
+
+        // Conecta os botões de soltar confetes (HUD superior e dentro da cartinha)
+        document.getElementById('btn-confetti-hud').addEventListener('click', () => launchConfetti(120));
+        document.getElementById('btn-confetti-modal').addEventListener('click', () => launchConfetti(140));
+
+        /**
+         * ============================================================================
+         * 2. CONFIGURAÇÃO DO AMBIENTE 3D E TEXTURAS PROCEDURAIS PBR (THREE.JS)
+         * ============================================================================
+         */
+        const canvas = document.getElementById('game-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c0a16);
+        // Névoa mais densa para esconder corredores distantes e dar clima de exploração
+        scene.fog = new THREE.FogExp2(0x0c0a16, 0.068);
+
+        const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 80);
+        
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+
+        // Iluminação ambiente suave + luz dinâmica seguindo o jogador
+        const ambientLight = new THREE.AmbientLight(0x8b5cf6, 0.35);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xe9d5ff, 0.45);
+        dirLight.position.set(14, 28, 16);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 1;
+        dirLight.shadow.camera.far = 75;
+        const d = 28;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        // Lanterna/Aura de luz pessoal que acompanha o bonequinho pelos corredores
+        const playerLight = new THREE.PointLight(0xfde68a, 1.85, 16, 1.4);
+        playerLight.castShadow = true;
+        playerLight.shadow.mapSize.width = 1024;
+        playerLight.shadow.mapSize.height = 1024;
+        scene.add(playerLight);
+
+        // Gerador de Texturas Procedurais PBR (Albedo + Bump + Roughness)
+        function createBrickWallTextures() {
+            const size = 512;
+            const colorCanvas = document.createElement('canvas');
+            const bumpCanvas = document.createElement('canvas');
+            const roughCanvas = document.createElement('canvas');
+            colorCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+            colorCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+            const cCtx = colorCanvas.getContext('2d');
+            const bCtx = bumpCanvas.getContext('2d');
+            const rCtx = roughCanvas.getContext('2d');
+
+            // Rejunte escuro profundo
+            cCtx.fillStyle = '#181326';
+            cCtx.fillRect(0, 0, size, size);
+            bCtx.fillStyle = '#151515';
+            bCtx.fillRect(0, 0, size, size);
+            rCtx.fillStyle = '#f0f0f0';
+            rCtx.fillRect(0, 0, size, size);
+
+            const rowsCount = 8;
+            const colsCount = 4;
+            const brickH = size / rowsCount;
+            const brickW = size / colsCount;
+            const mortar = 6;
+
+            for (let row = 0; row < rowsCount; row++) {
+                const offset = (row % 2) * (brickW / 2);
+                for (let col = -1; col <= colsCount; col++) {
+                    const x = col * brickW + offset + mortar / 2;
+                    const y = row * brickH + mortar / 2;
+                    const w = brickW - mortar;
+                    const h = brickH - mortar;
+
+                    // Variação orgânica de cor roxa/ardósia nobre
+                    const shade = 45 + Math.floor(Math.random() * 25);
+                    const r = shade + 18;
+                    const g = shade - 4;
+                    const b = shade + 48;
+                    cCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                    cCtx.fillRect(x, y, w, h);
+
+                    // Borda iluminada sutil no tijolo
+                    cCtx.strokeStyle = 'rgba(196, 181, 253, 0.14)';
+                    cCtx.lineWidth = 2;
+                    cCtx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+
+                    // Altura do tijolo no BumpMap
+                    const bumpVal = 175 + Math.floor(Math.random() * 65);
+                    bCtx.fillStyle = `rgb(${bumpVal}, ${bumpVal}, ${bumpVal})`;
+                    bCtx.fillRect(x, y, w, h);
+
+                    // Rugosidade variada
+                    const roughVal = 110 + Math.floor(Math.random() * 60);
+                    rCtx.fillStyle = `rgb(${roughVal}, ${roughVal}, ${roughVal})`;
+                    rCtx.fillRect(x, y, w, h);
+
+                    // Granulação de pedra real
+                    for (let n = 0; n < 45; n++) {
+                        const nx = x + Math.random() * w;
+                        const ny = y + Math.random() * h;
+                        const dotSize = 1 + Math.random() * 2.5;
+                        cCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.14)';
+                        cCtx.fillRect(nx, ny, dotSize, dotSize);
+                        bCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.22)';
+                        bCtx.fillRect(nx, ny, dotSize, dotSize);
+                    }
+                }
+            }
+
+            // Faixa neon sutil na base da parede para guiar o olhar
+            cCtx.fillStyle = '#8b5cf6';
+            cCtx.fillRect(0, size - 14, size, 6);
+
+            const map = new THREE.CanvasTexture(colorCanvas);
+            const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+            const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+            [map, bumpMap, roughnessMap].forEach(t => {
+                t.wrapS = THREE.RepeatWrapping;
+                t.wrapT = THREE.RepeatWrapping;
+            });
+            return { map, bumpMap, roughnessMap };
+        }
+
+        function createStoneFloorTextures(repeatX, repeatY) {
+            const size = 512;
+            const colorCanvas = document.createElement('canvas');
+            const bumpCanvas = document.createElement('canvas');
+            const roughCanvas = document.createElement('canvas');
+            colorCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+            colorCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+            const cCtx = colorCanvas.getContext('2d');
+            const bCtx = bumpCanvas.getContext('2d');
+            const rCtx = roughCanvas.getContext('2d');
+
+            // Rejunte do piso
+            cCtx.fillStyle = '#120f1d';
+            cCtx.fillRect(0, 0, size, size);
+            bCtx.fillStyle = '#202020';
+            bCtx.fillRect(0, 0, size, size);
+            rCtx.fillStyle = '#e5e5e5';
+            rCtx.fillRect(0, 0, size, size);
+
+            const tiles = 2;
+            const tileSize = size / tiles;
+            const gap = 8;
+
+            for (let ty = 0; ty < tiles; ty++) {
+                for (let tx = 0; tx < tiles; tx++) {
+                    const x = tx * tileSize + gap / 2;
+                    const y = ty * tileSize + gap / 2;
+                    const w = tileSize - gap;
+                    const h = tileSize - gap;
+
+                    const isAlt = (tx + ty) % 2 === 0;
+                    cCtx.fillStyle = isAlt ? '#241f3b' : '#2a2445';
+                    cCtx.fillRect(x, y, w, h);
+
+                    // Moldura interna elegante no ladrilho
+                    cCtx.strokeStyle = 'rgba(167, 139, 250, 0.12)';
+                    cCtx.lineWidth = 3;
+                    cCtx.strokeRect(x + 12, y + 12, w - 24, h - 24);
+
+                    bCtx.fillStyle = '#d8d8d8';
+                    bCtx.fillRect(x, y, w, h);
+
+                    // Ladrilhos polidos (roughness menor = mais reflexo suave)
+                    rCtx.fillStyle = isAlt ? '#686868' : '#7c7c7c';
+                    rCtx.fillRect(x, y, w, h);
+
+                    // Veios de mármore/pedra
+                    for (let v = 0; v < 70; v++) {
+                        const vx = x + Math.random() * w;
+                        const vy = y + Math.random() * h;
+                        const vw = 2 + Math.random() * 14;
+                        const vh = 1 + Math.random() * 3;
+                        cCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(10,8,20,0.12)';
+                        cCtx.fillRect(vx, vy, vw, vh);
+                    }
+                }
+            }
+
+            const map = new THREE.CanvasTexture(colorCanvas);
+            const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+            const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+            [map, bumpMap, roughnessMap].forEach(t => {
+                t.wrapS = THREE.RepeatWrapping;
+                t.wrapT = THREE.RepeatWrapping;
+                t.repeat.set(repeatX, repeatY);
+            });
+            return { map, bumpMap, roughnessMap };
+        }
+
+        function createFabricTexture() {
+            const size = 128;
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#7c3aed';
+            ctx.fillRect(0, 0, size, size);
+            for (let y = 0; y < size; y += 4) {
+                for (let x = 0; x < size; x += 4) {
+                    ctx.fillStyle = (x + y) % 8 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
+                    ctx.fillRect(x, y, 2, 2);
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(4, 4);
+            return tex;
+        }
+
+        function createGiftWrapTexture() {
+            const size = 256;
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#db2777';
+            ctx.fillRect(0, 0, size, size);
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+            for (let y = 16; y < size; y += 32) {
+                for (let x = 16; x < size; x += 32) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+
+        /**
+         * ============================================================================
+         * 3. MAPA DO LABIRINTO E CONSTRUÇÃO 3D (PAREDES ALTAS PARA NÃO VER POR CIMA)
+         * ============================================================================
+         * 1 = Parede, 0 = Caminho, 2 = Início do Bonequinho, 3 = Objetivo (Presente)
+         */
+        const TILE_SIZE = 3.4;
+        const WALL_HEIGHT = 4.6; // Paredes altas bloqueiam totalmente a visão do restante do labirinto
+
+        const MAZE_GRID = [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 2, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1],
+            [1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+            [1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+            [1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1],
+            [1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        ];
+
+        const rows = MAZE_GRID.length;
+        const cols = MAZE_GRID[0].length;
+        const offsetX = -(cols * TILE_SIZE) / 2 + TILE_SIZE / 2;
+        const offsetZ = -(rows * TILE_SIZE) / 2 + TILE_SIZE / 2;
+
+        const wallColliders = [];
+        let startPosition = new THREE.Vector3();
+        let goalPosition = new THREE.Vector3();
+
+        // Chão texturizado PBR com relevo e brilho sutil
+        const floorTex = createStoneFloorTextures(cols * 0.5, rows * 0.5);
+        const floorGeo = new THREE.PlaneGeometry(cols * TILE_SIZE, rows * TILE_SIZE);
+        const floorMat = new THREE.MeshStandardMaterial({ 
+            map: floorTex.map,
+            bumpMap: floorTex.bumpMap,
+            bumpScale: 0.06,
+            roughnessMap: floorTex.roughnessMap,
+            roughness: 0.55,
+            metalness: 0.18
+        });
+        const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.receiveShadow = true;
+        scene.add(floorMesh);
+
+        // Materiais PBR das paredes com tijolos detalhados
+        const wallTex = createBrickWallTextures();
+        const wallBaseMat = new THREE.MeshStandardMaterial({
+            map: wallTex.map,
+            bumpMap: wallTex.bumpMap,
+            bumpScale: 0.14,
+            roughnessMap: wallTex.roughnessMap,
+            roughness: 0.72,
+            metalness: 0.12
+        });
+        const wallTopMat = new THREE.MeshStandardMaterial({
+            color: 0x3b2d63,
+            roughness: 0.4,
+            metalness: 0.35
+        });
+
+        const wallGeo = new THREE.BoxGeometry(TILE_SIZE, WALL_HEIGHT, TILE_SIZE);
+        const wallCapGeo = new THREE.BoxGeometry(TILE_SIZE * 1.03, 0.25, TILE_SIZE * 1.03);
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const cell = MAZE_GRID[r][c];
+                const worldX = offsetX + c * TILE_SIZE;
+                const worldZ = offsetZ + r * TILE_SIZE;
+
+                if (cell === 1) {
+                    const wallGroup = new THREE.Group();
+                    
+                    const wallMesh = new THREE.Mesh(wallGeo, wallBaseMat);
+                    wallMesh.position.y = WALL_HEIGHT / 2;
+                    wallMesh.castShadow = true;
+                    wallMesh.receiveShadow = true;
+                    wallGroup.add(wallMesh);
+
+                    const capMesh = new THREE.Mesh(wallCapGeo, wallTopMat);
+                    capMesh.position.y = WALL_HEIGHT + 0.08;
+                    capMesh.castShadow = true;
+                    wallGroup.add(capMesh);
+
+                    wallGroup.position.set(worldX, 0, worldZ);
+                    scene.add(wallGroup);
+
+                    // Guardar limites para colisão AABB
+                    wallColliders.push({
+                        minX: worldX - TILE_SIZE / 2,
+                        maxX: worldX + TILE_SIZE / 2,
+                        minZ: worldZ - TILE_SIZE / 2,
+                        maxZ: worldZ + TILE_SIZE / 2
+                    });
+                } else if (cell === 2) {
+                    startPosition.set(worldX, 0, worldZ);
+                } else if (cell === 3) {
+                    goalPosition.set(worldX, 0, worldZ);
+                }
+            }
+        }
+
+
+        /**
+         * ============================================================================
+         * 4. PERSONAGEM 3D (BONEQUINHO GAMER DETALHADO COM HEADSET RGB)
+         * ============================================================================
+         */
+        const playerGroup = new THREE.Group();
+        const playerBodyGroup = new THREE.Group();
+        playerGroup.add(playerBodyGroup);
+
+        // Materiais com textura de tecido e detalhes metálicos
+        const fabricTex = createFabricTexture();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.45 });
+        const hoodieMat = new THREE.MeshStandardMaterial({ 
+            map: fabricTex,
+            bumpMap: fabricTex,
+            bumpScale: 0.03,
+            roughness: 0.65 
+        });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+        const headsetMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.25, metalness: 0.6 });
+        const neonCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e1b4b });
+
+        // Pernas e Tênis
+        const legGeo = new THREE.BoxGeometry(0.23, 0.42, 0.23);
+        const shoeGeo = new THREE.BoxGeometry(0.25, 0.14, 0.32);
+
+        const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+        leftLeg.position.set(-0.18, 0.25, 0);
+        leftLeg.castShadow = true;
+        const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        leftShoe.position.set(0, -0.18, 0.04);
+        leftLeg.add(leftShoe);
+        playerBodyGroup.add(leftLeg);
+
+        const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+        rightLeg.position.set(0.18, 0.25, 0);
+        rightLeg.castShadow = true;
+        const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        rightShoe.position.set(0, -0.18, 0.04);
+        rightLeg.add(rightShoe);
+        playerBodyGroup.add(rightLeg);
+
+        // Tronco (Moletom Gamer com Capuz nas costas)
+        const torsoGeo = new THREE.BoxGeometry(0.68, 0.65, 0.45);
+        const torso = new THREE.Mesh(torsoGeo, hoodieMat);
+        torso.position.y = 0.75;
+        torso.castShadow = true;
+        playerBodyGroup.add(torso);
+
+        // Detalhe do capuz e bolso do moletom
+        const hoodMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.25, 0.22), hoodieMat);
+        hoodMesh.position.set(0, 0.96, -0.25);
+        playerBodyGroup.add(hoodMesh);
+
+        // Braços
+        const armGeo = new THREE.BoxGeometry(0.2, 0.56, 0.2);
+        const leftArm = new THREE.Mesh(armGeo, hoodieMat);
+        leftArm.position.set(-0.46, 0.74, 0);
+        leftArm.castShadow = true;
+        playerBodyGroup.add(leftArm);
+
+        const rightArm = new THREE.Mesh(armGeo, hoodieMat);
+        rightArm.position.set(0.46, 0.74, 0);
+        rightArm.castShadow = true;
+        playerBodyGroup.add(rightArm);
+
+        // Cabeça da Bonequinha
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.38;
+        playerBodyGroup.add(headGroup);
+
+        const headGeo = new THREE.BoxGeometry(0.6, 0.58, 0.58);
+        const headMesh = new THREE.Mesh(headGeo, skinMat);
+        headMesh.castShadow = true;
+        headGroup.add(headMesh);
+
+        // Olhos fofos com cílios e boquinha
+        const eyeGeo = new THREE.BoxGeometry(0.1, 0.12, 0.05);
+        const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+        leftEye.position.set(-0.15, 0.02, 0.31);
+        headGroup.add(leftEye);
+
+        const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+        rightEye.position.set(0.15, 0.02, 0.31);
+        headGroup.add(rightEye);
+
+        // Cílios delicados e boquinha rosada
+        const lashGeo = new THREE.BoxGeometry(0.05, 0.03, 0.05);
+        const leftLash = new THREE.Mesh(lashGeo, eyeMat);
+        leftLash.position.set(-0.21, 0.07, 0.31);
+        headGroup.add(leftLash);
+
+        const rightLash = new THREE.Mesh(lashGeo, eyeMat);
+        rightLash.position.set(0.21, 0.07, 0.31);
+        headGroup.add(rightLash);
+
+        const mouthMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+        const mouthMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.05), mouthMat);
+        mouthMesh.position.set(0, -0.13, 0.31);
+        headGroup.add(mouthMesh);
+
+        // Cabelo Feminino Longo Preto com Bastante Luzes Loiras
+        const blackHairMat = new THREE.MeshStandardMaterial({ color: 0x111116, roughness: 0.5 });
+        const blondeHighlightMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35, metalness: 0.12 });
+        const warmBlondeMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.35, metalness: 0.12 });
+
+        // Topo do cabelo preto
+        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.68), blackHairMat);
+        hairTop.position.set(0, 0.32, -0.01);
+        hairTop.castShadow = true;
+        headGroup.add(hairTop);
+
+        // Cabelo longo atrás caindo até o meio das costas (bem visível na câmera)
+        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.05, 0.18), blackHairMat);
+        hairBack.position.set(0, -0.16, -0.31);
+        hairBack.castShadow = true;
+        headGroup.add(hairBack);
+
+        // Mechas frontais longas caindo nos ombros
+        const hairSideLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.24), blackHairMat);
+        hairSideLeft.position.set(-0.34, -0.08, 0.12);
+        hairSideLeft.castShadow = true;
+        headGroup.add(hairSideLeft);
+
+        const hairSideRight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.24), blackHairMat);
+        hairSideRight.position.set(0.34, -0.08, 0.12);
+        hairSideRight.castShadow = true;
+        headGroup.add(hairSideRight);
+
+        // Franja lateral feminina preta
+        const bangLeft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.1), blackHairMat);
+        bangLeft.position.set(-0.18, 0.24, 0.31);
+        headGroup.add(bangLeft);
+
+        const bangRight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.1), blackHairMat);
+        bangRight.position.set(0.16, 0.23, 0.31);
+        headGroup.add(bangRight);
+
+        // Muitas Luzes Loiras (Topo, Costas, Laterais e Contorno Frontal!)
+        const topOffsets = [-0.24, -0.1, 0.05, 0.2];
+        topOffsets.forEach((xPos, idx) => {
+            const mat = idx % 2 === 0 ? blondeHighlightMat : warmBlondeMat;
+            const streak = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.17, 0.69), mat);
+            streak.position.set(xPos, 0.325, -0.01);
+            headGroup.add(streak);
+        });
+
+        // 5 mechas loiras iluminadas nas costas do cabelo longo
+        const backOffsets = [-0.25, -0.13, 0.0, 0.13, 0.25];
+        backOffsets.forEach((xPos, idx) => {
+            const mat = idx % 2 === 0 ? blondeHighlightMat : warmBlondeMat;
+            const backStreak = new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.03, 0.19), mat);
+            backStreak.position.set(xPos, -0.16, -0.315);
+            headGroup.add(backStreak);
+        });
+
+        // Mechas loiras nas laterais (contorno iluminado) e na franja
+        const sideStreakLeft = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.84, 0.07), warmBlondeMat);
+        sideStreakLeft.position.set(-0.345, -0.08, 0.2);
+        headGroup.add(sideStreakLeft);
+
+        const sideStreakRight = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.84, 0.07), warmBlondeMat);
+        sideStreakRight.position.set(0.345, -0.08, 0.2);
+        headGroup.add(sideStreakRight);
+
+        const frontStreak1 = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.17, 0.11), warmBlondeMat);
+        frontStreak1.position.set(-0.22, 0.24, 0.315);
+        headGroup.add(frontStreak1);
+
+        const frontStreak2 = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.18, 0.11), blondeHighlightMat);
+        frontStreak2.position.set(0.14, 0.23, 0.315);
+        headGroup.add(frontStreak2);
+
+        // Headset Gamer RGB (ajustado por cima do cabelo)
+        const bandGeo = new THREE.BoxGeometry(0.8, 0.1, 0.16);
+        const bandMesh = new THREE.Mesh(bandGeo, headsetMat);
+        bandMesh.position.y = 0.43;
+        headGroup.add(bandMesh);
+
+        const earCupGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.13, 18);
+        earCupGeo.rotateZ(Math.PI / 2);
+
+        const leftEar = new THREE.Mesh(earCupGeo, headsetMat);
+        leftEar.position.set(-0.4, 0.02, 0);
+        headGroup.add(leftEar);
+
+        const rightEar = new THREE.Mesh(earCupGeo, headsetMat);
+        rightEar.position.set(0.4, 0.02, 0);
+        headGroup.add(rightEar);
+
+        // Anel RGB brilhante no headset
+        const ledGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.14, 18);
+        ledGeo.rotateZ(Math.PI / 2);
+        const leftLed = new THREE.Mesh(ledGeo, neonCyanMat);
+        leftLed.position.set(-0.4, 0.02, 0);
+        headGroup.add(leftLed);
+
+        const rightLed = new THREE.Mesh(ledGeo, neonCyanMat);
+        rightLed.position.set(0.4, 0.02, 0);
+        headGroup.add(rightLed);
+
+        playerGroup.position.copy(startPosition);
+        // Começa virado para o corredor inicial (direita, +X)
+        playerGroup.rotation.y = Math.PI / 2;
+        scene.add(playerGroup);
+
+
+        /**
+         * ============================================================================
+         * 5. OBJETIVO FINAL (CAIXA DE PRESENTE LUXUOSA E BRILHANTE)
+         * ============================================================================
+         */
+        const goalGroup = new THREE.Group();
+        goalGroup.position.copy(goalPosition);
+        scene.add(goalGroup);
+
+        // Plataforma brilhante no chão
+        const padGeo = new THREE.CylinderGeometry(1.15, 1.3, 0.12, 32);
+        const padMat = new THREE.MeshStandardMaterial({
+            color: 0xf59e0b,
+            emissive: 0xd97706,
+            emissiveIntensity: 0.65,
+            roughness: 0.2,
+            metalness: 0.8
+        });
+        const padMesh = new THREE.Mesh(padGeo, padMat);
+        padMesh.position.y = 0.06;
+        goalGroup.add(padMesh);
+
+        // Caixa de Presente 3D com papel texturizado
+        const giftBoxGroup = new THREE.Group();
+        giftBoxGroup.position.y = 1.05;
+        goalGroup.add(giftBoxGroup);
+
+        const boxGeo = new THREE.BoxGeometry(1.08, 0.98, 1.08);
+        const boxMat = new THREE.MeshStandardMaterial({
+            map: createGiftWrapTexture(),
+            roughness: 0.25,
+            metalness: 0.35
+        });
+        const boxMesh = new THREE.Mesh(boxGeo, boxMat);
+        boxMesh.castShadow = true;
+        giftBoxGroup.add(boxMesh);
+
+        // Fitas douradas metálicas e laço no topo
+        const ribbonMat = new THREE.MeshStandardMaterial({
+            color: 0xfde047,
+            emissive: 0xfacc15,
+            emissiveIntensity: 0.4,
+            roughness: 0.2,
+            metalness: 0.7
+        });
+        const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.01, 0.22), ribbonMat);
+        const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.01, 1.12), ribbonMat);
+        const bowLeft = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 10, 20), ribbonMat);
+        bowLeft.position.set(-0.16, 0.56, 0);
+        bowLeft.rotation.y = Math.PI / 4;
+        const bowRight = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 10, 20), ribbonMat);
+        bowRight.position.set(0.16, 0.56, 0);
+        bowRight.rotation.y = -Math.PI / 4;
+        giftBoxGroup.add(ribbon1, ribbon2, bowLeft, bowRight);
+
+        // Luz pontual emanando do presente
+        const giftLight = new THREE.PointLight(0xfbbf24, 2.2, 9);
+        giftLight.position.y = 1.6;
+        goalGroup.add(giftLight);
+
+
+        /**
+         * ============================================================================
+         * 6. PARTÍCULAS MÁGICAS FLUTUANTES NO AMBIENTE
+         * ============================================================================
+         */
+        const particleCount = 90;
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i * 3] = (Math.random() - 0.5) * cols * TILE_SIZE;
+            particlePositions[i * 3 + 1] = 0.5 + Math.random() * 5;
+            particlePositions[i * 3 + 2] = (Math.random() - 0.5) * rows * TILE_SIZE;
+        }
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+
+        const particlesMat = new THREE.PointsMaterial({
+            color: 0xfde047,
+            size: 0.18,
+            transparent: true,
+            opacity: 0.75
+        });
+        const ambientParticles = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(ambientParticles);
+
+
+        /**
+         * ============================================================================
+         * 7. CONTROLES (TECLADO + D-PAD VIRTUAL + ARRASTAR CÂMERA)
+         * ============================================================================
+         */
+        const keys = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            rotLeft: false,
+            rotRight: false
+        };
+
+        // Teclado
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') keys.up = true;
+            if (k === 's' || e.key === 'ArrowDown') keys.down = true;
+            if (k === 'a' || e.key === 'ArrowLeft') keys.left = true;
+            if (k === 'd' || e.key === 'ArrowRight') keys.right = true;
+            if (k === 'q') keys.rotLeft = true;
+            if (k === 'e') keys.rotRight = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') keys.up = false;
+            if (k === 's' || e.key === 'ArrowDown') keys.down = false;
+            if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+            if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+            if (k === 'q') keys.rotLeft = false;
+            if (k === 'e') keys.rotRight = false;
+        });
+
+        // Botões Virtuais na Tela (Touch e Mouse)
+        function bindDpadButton(btnId, dirKey) {
+            const btn = document.getElementById(btnId);
+            const startPress = (e) => {
+                e.preventDefault();
+                keys[dirKey] = true;
+                btn.classList.add('pressed');
+            };
+            const endPress = (e) => {
+                e.preventDefault();
+                keys[dirKey] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('touchstart', startPress, { passive: false });
+            btn.addEventListener('touchend', endPress, { passive: false });
+            btn.addEventListener('touchcancel', endPress, { passive: false });
+            btn.addEventListener('mousedown', startPress);
+            btn.addEventListener('mouseup', endPress);
+            btn.addEventListener('mouseleave', endPress);
+        }
+
+        bindDpadButton('btn-up', 'up');
+        bindDpadButton('btn-down', 'down');
+        bindDpadButton('btn-left', 'left');
+        bindDpadButton('btn-right', 'right');
+
+        // Câmera começa atrás das costas do bonequinho (olhando para +X, então câmera fica em -X -> angle = -PI/2)
+        let cameraAngle = -Math.PI / 2;
+        let isDragging = false;
+        let previousMouseX = 0;
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            previousMouseX = e.clientX;
+        });
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const deltaX = e.clientX - previousMouseX;
+            cameraAngle -= deltaX * 0.008;
+            previousMouseX = e.clientX;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                previousMouseX = e.touches[0].clientX;
+            }
+        }, { passive: true });
+        window.addEventListener('touchend', () => isDragging = false);
+        window.addEventListener('touchmove', (e) => {
+            if (!isDragging || e.touches.length !== 1) return;
+            const deltaX = e.touches[0].clientX - previousMouseX;
+            cameraAngle -= deltaX * 0.008;
+            previousMouseX = e.touches[0].clientX;
+        }, { passive: true });
+
+
+        /**
+         * ============================================================================
+         * 8. FÍSICA DE COLISÃO E LÓGICA DE VITÓRIA
+         * ============================================================================
+         */
+        const PLAYER_RADIUS = 0.52;
+        const PLAYER_SPEED = 7.2;
+        let hasReachedGoal = false;
+
+        function checkCollision(nextX, nextZ) {
+            for (let i = 0; i < wallColliders.length; i++) {
+                const w = wallColliders[i];
+                // Ponto mais próximo no retângulo da parede ao centro do bonequinho
+                const closestX = Math.max(w.minX, Math.min(nextX, w.maxX));
+                const closestZ = Math.max(w.minZ, Math.min(nextZ, w.maxZ));
+
+                const dx = nextX - closestX;
+                const dz = nextZ - closestZ;
+                const distanceSquared = dx * dx + dz * dz;
+
+                if (distanceSquared < PLAYER_RADIUS * PLAYER_RADIUS) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        const letterModal = document.getElementById('letter-modal');
+
+        function triggerGoalVictory() {
+            if (hasReachedGoal) return;
+            hasReachedGoal = true;
+
+            // Solta uma chuva dupla de confetes
+            launchConfetti(150);
+            setTimeout(() => launchConfetti(100), 400);
+
+            // Abre a cartinha
+            letterModal.classList.remove('hidden');
+            letterModal.classList.add('flex');
+        }
+
+        document.getElementById('btn-replay').addEventListener('click', () => {
+            letterModal.classList.add('hidden');
+            letterModal.classList.remove('flex');
+            playerGroup.position.copy(startPosition);
+            playerGroup.rotation.y = Math.PI / 2;
+            cameraAngle = -Math.PI / 2;
+            hasReachedGoal = false;
+        });
+
+
+        /**
+         * ============================================================================
+         * 9. LOOP PRINCIPAL DE ANIMAÇÃO
+         * ============================================================================
+         */
+        const clock = new THREE.Clock();
+        let walkCycle = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsedTime = clock.getElapsedTime();
+
+            // 1. Animação flutuante do presente
+            giftBoxGroup.position.y = 1.05 + Math.sin(elapsedTime * 3) * 0.16;
+            giftBoxGroup.rotation.y = elapsedTime * 1.4;
+            padMesh.scale.setScalar(1 + Math.sin(elapsedTime * 4) * 0.05);
+
+            // Rotação da câmera pelas teclas Q / E
+            if (keys.rotLeft) cameraAngle += 2.2 * dt;
+            if (keys.rotRight) cameraAngle -= 2.2 * dt;
+
+            // 2. Movimento do bonequinho (se ainda não abriu o modal)
+            let moveX = 0;
+            let moveZ = 0;
+
+            if (!hasReachedGoal) {
+                if (keys.up) moveZ -= 1;
+                if (keys.down) moveZ += 1;
+                if (keys.left) moveX -= 1;
+                if (keys.right) moveX += 1;
+            }
+
+            if (moveX !== 0 || moveZ !== 0) {
+                // Normaliza vetor de direção e aplica rotação da câmera
+                const inputAngle = Math.atan2(moveX, moveZ) + cameraAngle;
+                const dirX = Math.sin(inputAngle);
+                const dirZ = Math.cos(inputAngle);
+
+                const stepX = dirX * PLAYER_SPEED * dt;
+                const stepZ = dirZ * PLAYER_SPEED * dt;
+
+                // Deslizamento suave nas paredes (testa X e Z separadamente)
+                if (!checkCollision(playerGroup.position.x + stepX, playerGroup.position.z)) {
+                    playerGroup.position.x += stepX;
+                }
+                if (!checkCollision(playerGroup.position.x, playerGroup.position.z + stepZ)) {
+                    playerGroup.position.z += stepZ;
+                }
+
+                // Gira suavemente o bonequinho para a direção em que está andando
+                let diff = inputAngle - playerGroup.rotation.y;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                playerGroup.rotation.y += diff * 12 * dt;
+
+                // Animação de caminhada (pernas, braços e pulinho)
+                walkCycle += dt * 14;
+                leftLeg.rotation.x = Math.sin(walkCycle) * 0.65;
+                rightLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
+                leftArm.rotation.x = -Math.sin(walkCycle) * 0.55;
+                rightArm.rotation.x = Math.sin(walkCycle) * 0.55;
+                playerBodyGroup.position.y = Math.abs(Math.sin(walkCycle)) * 0.1;
+            } else {
+                // Retorna suavemente para posição de descanso
+                leftLeg.rotation.x *= 0.8;
+                rightLeg.rotation.x *= 0.8;
+                leftArm.rotation.x *= 0.8;
+                rightArm.rotation.x *= 0.8;
+                playerBodyGroup.position.y *= 0.8;
+            }
+
+            // 3. Verifica se chegou no presente
+            const distToGoal = playerGroup.position.distanceTo(goalPosition);
+            if (distToGoal < 1.35 && !hasReachedGoal) {
+                triggerGoalVictory();
+            }
+
+            // 4. Câmera imersiva bem próxima atrás das costas do bonequinho (dentro do corredor!)
+            const camDist = 2.85;
+            const camHeight = 2.35;
+
+            let desiredCamX = playerGroup.position.x + Math.sin(cameraAngle) * camDist;
+            let desiredCamZ = playerGroup.position.z + Math.cos(cameraAngle) * camDist;
+            const desiredCamY = playerGroup.position.y + camHeight;
+
+            // Evita que a câmera entre dentro das paredes atrás do jogador
+            if (checkCollision(desiredCamX, desiredCamZ)) {
+                desiredCamX = playerGroup.position.x + Math.sin(cameraAngle) * 1.15;
+                desiredCamZ = playerGroup.position.z + Math.cos(cameraAngle) * 1.15;
+            }
+
+            camera.position.x += (desiredCamX - camera.position.x) * 10 * dt;
+            camera.position.y += (desiredCamY - camera.position.y) * 10 * dt;
+            camera.position.z += (desiredCamZ - camera.position.z) * 10 * dt;
+
+            // Olha para frente por cima do ombro/cabeça do bonequinho
+            const lookAheadX = playerGroup.position.x - Math.sin(cameraAngle) * 2.2;
+            const lookAheadZ = playerGroup.position.z - Math.cos(cameraAngle) * 2.2;
+            camera.lookAt(
+                lookAheadX,
+                playerGroup.position.y + 1.45,
+                lookAheadZ
+            );
+
+            // Luz pessoal acompanha o bonequinho iluminando o corredor à frente
+            playerLight.position.set(
+                playerGroup.position.x - Math.sin(cameraAngle) * 0.6,
+                playerGroup.position.y + 2.3,
+                playerGroup.position.z - Math.cos(cameraAngle) * 0.6
+            );
+
+            // 5. Atualiza confetes 2D
+            updateAndDrawConfetti();
+
+            // 6. Renderiza cena 3D
+            renderer.render(scene, camera);
+        }
+
+        // Responsividade ao redimensionar a janela
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Inicia o loop após carregar a página
+        window.onload = function () {
+            animate();
+        };
+    </script>
+</body>
+</html>
