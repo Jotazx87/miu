@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baú da Duozona (Jota &amp; Duda)</title>
+    <!-- Fontes Pixeladas do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --mc-bg-panel: #C6C6C6;
+            --mc-border-light: #FFFFFF;
+            --mc-border-dark: #555555;
+            --mc-slot-bg: #8B8B8B;
+            --mc-slot-hover: rgba(255, 255, 255, 0.35);
+            --mc-tooltip-bg: rgba(16, 0, 16, 0.96);
+            --mc-tooltip-border-outer: #28007F;
+            --mc-tooltip-border-inner: #5000FF;
+            --mc-text-dark: #3F3F3F;
+            --mc-xp-green: #80FF20;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-color: #14171a;
+            /* Fundo estilo bloco de terra/pedra escura do menu do Minecraft */
+            background-image: 
+                radial-gradient(circle at center, rgba(18, 22, 33, 0.72) 0%, rgba(8, 10, 15, 0.95) 100%),
+                repeating-linear-gradient(0deg, #1f1b18 0px, #1f1b18 16px, #26211d 16px, #26211d 32px),
+                repeating-linear-gradient(90deg, #1a1714 0px, #1a1714 16px, #241f1b 16px, #241f1b 32px);
+            background-blend-mode: normal, multiply, overlay;
+            font-family: 'VT323', monospace;
+            color: #FFFFFF;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 12px 40px;
+            overflow-x: hidden;
+        }
+
+        .font-mc-title {
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        .font-mc-body {
+            font-family: 'VT323', monospace;
+        }
+
+        /* Moldura Principal da Janela estilo Minecraft GUI */
+        .mc-window {
+            background-color: var(--mc-bg-panel);
+            border-top: 4px solid var(--mc-border-light);
+            border-left: 4px solid var(--mc-border-light);
+            border-right: 4px solid var(--mc-border-dark);
+            border-bottom: 4px solid var(--mc-border-dark);
+            box-shadow: 
+                0 0 0 2px #000000,
+                0 20px 50px rgba(0, 0, 0, 0.85);
+            image-rendering: pixelated;
+        }
+
+        /* Slot individual do inventário */
+        .mc-slot {
+            position: relative;
+            background-color: var(--mc-slot-bg);
+            border-top: 3px solid #373737;
+            border-left: 3px solid #373737;
+            border-right: 3px solid #FFFFFF;
+            border-bottom: 3px solid #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.06s steps(2);
+        }
+
+        .mc-slot:hover::after,
+        .mc-slot.active-slot::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: var(--mc-slot-hover);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .mc-slot:active {
+            transform: scale(0.95);
+        }
+
+        /* Slot Mítico Final (Dourado/Lendário) */
+        .mc-slot-mythic {
+            background: radial-gradient(circle, #5e4312 0%, #3b2808 100%);
+            border-top: 3px solid #7a5200;
+            border-left: 3px solid #7a5200;
+            border-right: 3px solid #ffdf5d;
+            border-bottom: 3px solid #ffdf5d;
+            box-shadow: 0 0 18px rgba(255, 215, 0, 0.55), inset 0 0 10px rgba(255, 196, 0, 0.45);
+            animation: mythicPulse 2.4s infinite ease-in-out;
+        }
+
+        @keyframes mythicPulse {
+            0%, 100% {
+                box-shadow: 0 0 12px rgba(255, 215, 0, 0.45), inset 0 0 8px rgba(255, 196, 0, 0.35);
+            }
+            50% {
+                box-shadow: 0 0 26px rgba(255, 230, 80, 0.9), inset 0 0 16px rgba(255, 215, 0, 0.75);
+            }
+        }
+
+        /* Brilho de Encantamento (Glint roxo pulsante) */
+        .enchanted-glint {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .enchanted-glint::before {
+            content: '';
+            position: absolute;
+            inset: -50%;
+            background: linear-gradient(
+                125deg,
+                transparent 30%,
+                rgba(184, 77, 255, 0.38) 48%,
+                rgba(224, 153, 255, 0.55) 50%,
+                rgba(184, 77, 255, 0.38) 52%,
+                transparent 70%
+            );
+            animation: glintSweep 3.2s infinite linear;
+            pointer-events: none;
+            z-index: 2;
+            mix-blend-mode: screen;
+        }
+
+        @keyframes glintSweep {
+            0% { transform: translate(-35%, -35%); }
+            100% { transform: translate(35%, 35%); }
+        }
+
+        /* Botão Estilo Minecraft */
+        .mc-btn {
+            background-color: #7D7D7D;
+            color: #FFFFFF;
+            text-shadow: 2px 2px 0px #383838;
+            border-top: 3px solid #B5B5B5;
+            border-left: 3px solid #B5B5B5;
+            border-right: 3px solid #373737;
+            border-bottom: 3px solid #373737;
+            box-shadow: 0 0 0 2px #000000;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .mc-btn:hover {
+            background-color: #6B78A8;
+            border-top-color: #9BA8DB;
+            border-left-color: #9BA8DB;
+            border-right-color: #363E5E;
+            border-bottom-color: #363E5E;
+            color: #FFFFA0;
+        }
+
+        .mc-btn:active {
+            border-top: 3px solid #373737;
+            border-left: 3px solid #373737;
+            border-right: 3px solid #B5B5B5;
+            border-bottom: 3px solid #B5B5B5;
+        }
+
+        /* Botão especial de Fogos de Artifício */
+        .mc-btn-firework:hover {
+            background-color: #A84A4A;
+            border-top-color: #E08282;
+            border-left-color: #E08282;
+            border-right-color: #5E2626;
+            border-bottom-color: #5E2626;
+            color: #FFFFA0;
+        }
+
+        /* Tooltip Oficial do Minecraft */
+        .mc-tooltip {
+            background-color: var(--mc-tooltip-bg);
+            border: 3px solid var(--mc-tooltip-border-inner);
+            box-shadow: 
+                0 0 0 3px #100010,
+                0 12px 30px rgba(0, 0, 0, 0.9);
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Barra de XP Minecraft */
+        .mc-xp-bar-container {
+            background-color: #1D2618;
+            border: 2px solid #000000;
+            height: 14px;
+            position: relative;
+            box-shadow: inset 0 2px 0 #0F140C;
+        }
+
+        .mc-xp-bar-fill {
+            background: linear-gradient(180deg, #A4FF4F 0%, #6CE016 55%, #479E09 100%);
+            height: 100%;
+            width: 100%;
+            position: relative;
+        }
+
+        /* Segmentos da barra de XP */
+        .mc-xp-segments {
+            position: absolute;
+            inset: 0;
+            background-image: repeating-linear-gradient(
+                90deg,
+                transparent 0px,
+                transparent calc(10% - 2px),
+                rgba(0, 0, 0, 0.45) calc(10% - 2px),
+                rgba(0, 0, 0, 0.45) 10%
+            );
+        }
+
+        .mc-xp-level-text {
+            color: var(--mc-xp-green);
+            text-shadow: 
+                -2px 0 #000, 2px 0 #000, 0 -2px #000, 0 2px #000,
+                -2px -2px #000, 2px -2px #000, -2px 2px #000, 2px 2px #000;
+        }
+
+        /* Sombra de texto padrão Minecraft */
+        .mc-shadow {
+            text-shadow: 2px 2px 0px #3F3F3F;
+        }
+
+        .mc-shadow-dark {
+            text-shadow: 2px 2px 0px #151515;
+        }
+
+        /* Badge numérica no canto inferior direito do slot */
+        .slot-count {
+            position: absolute;
+            bottom: 1px;
+            right: 3px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            color: #FFFFFF;
+            text-shadow: 2px 2px 0px #3F3F3F;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .slot-date-tag {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-family: 'VT323', monospace;
+            font-size: 12px;
+            line-height: 1;
+            color: #E0E0E0;
+            text-shadow: 1px 1px 0px #1E1E1E;
+            z-index: 4;
+            pointer-events: none;
+            opacity: 0.85;
+        }
+
+        svg.pixel-icon {
+            shape-rendering: crispEdges;
+            width: 72%;
+            height: 72%;
+            z-index: 1;
+        }
+
+        /* Canvas dos Fogos de Artifício em Tela Cheia */
+        #fireworks-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+            image-rendering: pixelated;
+        }
+
+        /* Scrollbar estilizada para o modal */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #555555;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C6C6C6;
+            border: 2px solid #373737;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CANVAS TRANSPARENTE PARA OS FOGOS DE ARTIFÍCIO DO MINECRAFT -->
+    <canvas id="fireworks-canvas"></canvas>
+
+    <!-- Barra Superior de Controles -->
+    <div class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 mb-3 px-1 relative z-20">
+        <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-3 bg-[#55FF55] border border-black shadow-[0_0_8px_#55FF55]"></span>
+            <span class="font-mc-body text-lg sm:text-xl text-gray-200 mc-shadow-dark">
+                Servidor: <span class="text-[#55FFFF]">Duo_World_2026</span>
+            </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Botão de Fogos de Artifício (estilo Minecraft Rocket) -->
+            <button id="btn-fireworks" class="mc-btn mc-btn-firework px-3 py-1.5 font-mc-body text-base sm:text-lg flex items-center gap-1.5" title="Soltar Fogos de Artifício do Minecraft (Atalho: F)">
+                <!-- Ícone Pixel Art do Foguete do Minecraft -->
+                <svg class="w-5 h-5 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <path fill="#1E1E1E" d="M7 1h2v2h2v2h1v6h-2v2H9v2H7v-2H6v-2H4V5h1V3h2V1z"/>
+                    <path fill="#E63946" d="M7 2h2v2h2v1H5V4h2V2z"/>
+                    <path fill="#F8F9FA" d="M5 5h6v6H5V5z"/>
+                    <path fill="#E63946" d="M5 6h6v1H5V6zm0 3h6v1H5V9z"/>
+                    <path fill="#8D6E63" d="M7 11h2v3H7v-3z"/>
+                    <path fill="#FFD166" d="M7 14h2v1H7v-1z"/>
+                </svg>
+                <span>Fogos de Artifício</span>
+            </button>
+
+            <button id="btn-book-mode" class="mc-btn px-3 py-1.5 font-mc-body text-base sm:text-lg flex items-center gap-1.5" title="Ler todas as memórias em formato de livro">
+                <span>📖</span>
+                <span>Livro de Memórias</span>
+            </button>
+
+            <button id="btn-sound" class="mc-btn px-3 py-1.5 font-mc-body text-base sm:text-lg flex items-center gap-1.5" title="Ativar/Desativar sons do Minecraft">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-label" class="hidden sm:inline">Som: ON</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- JANELA PRINCIPAL DO BAÚ DUPLO -->
+    <main class="mc-window w-full max-w-2xl p-3 sm:p-5 relative z-10">
+        
+        <!-- Cabeçalho da Janela do Baú -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2 pb-1">
+            <h1 class="font-mc-title text-xs sm:text-sm md:text-base text-[#3F3F3F] leading-relaxed">
+                Baú da Duozona (Jota &amp; Duda)
+            </h1>
+            <span class="font-mc-body text-base sm:text-lg text-[#555555]">
+                18/18 Relíquias Desbloqueadas
+            </span>
+        </div>
+
+        <!-- Barra Decorativa de Corações & Fome (HUD) -->
+        <div class="flex items-center justify-between mb-3 px-1 py-1 bg-[#B3B3B3] border-2 border-[#8B8B8B]">
+            <!-- Corações Pixelados -->
+            <div class="flex items-center gap-0.5 sm:gap-1" title="Vida da Parceria: 20/20">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 hidden xs:inline" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 hidden sm:inline" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 hidden sm:inline" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/><path fill="#FF1E1E" d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z"/><path fill="#FF8C8C" d="M2 2h1v1H2V2z"/></svg>
+            </div>
+
+            <div class="font-mc-body text-sm sm:text-base text-[#3F3F3F] font-bold">
+                23/03 ➔ 13/12
+            </div>
+
+            <!-- Ícones de Armadura / Escudo da Amizade -->
+            <div class="flex items-center gap-0.5 sm:gap-1" title="Blindagem da Amizade: Máxima">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 hidden sm:inline" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M1 0h7v5H7v2H6v1H5v1H4V8H3V7H2V5H1V0z"/><path fill="#55FFFF" d="M2 1h5v4H6v2H5v1H4V7H3V5H2V1z"/><path fill="#FFFFFF" d="M2 1h2v2H2V1z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 hidden sm:inline" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M1 0h7v5H7v2H6v1H5v1H4V8H3V7H2V5H1V0z"/><path fill="#55FFFF" d="M2 1h5v4H6v2H5v1H4V7H3V5H2V1z"/><path fill="#FFFFFF" d="M2 1h2v2H2V1z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M1 0h7v5H7v2H6v1H5v1H4V8H3V7H2V5H1V0z"/><path fill="#55FFFF" d="M2 1h5v4H6v2H5v1H4V7H3V5H2V1z"/><path fill="#FFFFFF" d="M2 1h2v2H2V1z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M1 0h7v5H7v2H6v1H5v1H4V8H3V7H2V5H1V0z"/><path fill="#55FFFF" d="M2 1h5v4H6v2H5v1H4V7H3V5H2V1z"/><path fill="#FFFFFF" d="M2 1h2v2H2V1z"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#000" d="M1 0h7v5H7v2H6v1H5v1H4V8H3V7H2V5H1V0z"/><path fill="#55FFFF" d="M2 1h5v4H6v2H5v1H4V7H3V5H2V1z"/><path fill="#FFFFFF" d="M2 1h2v2H2V1z"/></svg>
+            </div>
+        </div>
+
+        <!-- GRADE DO BAÚ DUPLO (Slots 1 a 26 + 1 slot vazio = 27 slots clássicos de baú) -->
+        <div id="chest-grid" class="grid grid-cols-6 sm:grid-cols-9 gap-1 sm:gap-1.5 mb-4">
+            <!-- Preenchido via JavaScript -->
+        </div>
+
+        <!-- SEÇÃO DO ITEM FINAL MÍTICO (Slot 18 Centralizado e Destacado) -->
+        <div class="bg-[#B3B3B3] border-t-2 border-l-2 border-[#8B8B8B] border-r-2 border-b-2 border-[#FFFFFF] p-3 mb-4 flex flex-col items-center">
+            <div class="font-mc-title text-[10px] sm:text-xs text-[#3F3F3F] mb-2 text-center">
+                ★ RELÍQUIA SUPREMA DA DUOZONA ★
+            </div>
+            
+            <div id="mythic-slot-container" class="flex items-center justify-center">
+                <!-- Slot 18 inserido via JS -->
+            </div>
+
+            <p class="font-mc-body text-base sm:text-lg text-[#3F3F3F] mt-2 text-center">
+                Passe o mouse ou toque em qualquer item para inspecionar (ou clique na Estrela para fogos)!
+            </p>
+        </div>
+
+        <!-- PAINEL FIXO DE INSPEÇÃO RÁPIDA (Para Mobile e Leitura Confortável) -->
+        <div id="inspector-panel" class="mc-tooltip pointer-events-auto p-3.5 sm:p-4 mb-4 transition-all duration-150">
+            <div class="flex items-start justify-between gap-2 border-b border-[#3A0099] pb-1.5 mb-2">
+                <div>
+                    <h2 id="insp-title" class="font-mc-title text-xs sm:text-sm text-[#FFAA00] leading-snug">
+                        Eterno — Para a Melhor Duo do Mundo
+                    </h2>
+                    <span id="insp-date" class="font-mc-body text-base sm:text-lg text-[#AAAAAA]">
+                        23 de Março — Para Sempre
+                    </span>
+                </div>
+                <span id="insp-rarity-badge" class="font-mc-body text-sm sm:text-base px-2 py-0.5 bg-[#2B0066] border border-[#6A00FF] text-[#FF55FF] shrink-0">
+                    Mítico
+                </span>
+            </div>
+
+            <div id="insp-enchants" class="font-mc-body text-base sm:text-lg text-[#AAAAAA] leading-tight mb-2">
+                <div>Amizade Inquebrável X</div>
+                <div>Perdão Infinito V</div>
+                <div>Apoio 24h (Modo Loucura &amp; Normal)</div>
+            </div>
+
+            <p id="insp-desc" class="font-mc-body text-lg sm:text-xl text-[#FFFFFF] leading-snug">
+                E o mais importante: nunca deixa de ser essa pessoa q tu é. Toda vez q te irrito eu penso 'mds pq q eu estresso ela, ela é a melhor duo do mundo e ngm é desse jeitoo', mas ce me perdoa pq nossa amizade é a coisa mais forte q existe no mundo. Por mais q eu estresse vc, me fala q sabe o quanto gosto de vccc :)) E acho q ja sabe disso, mas onde vc tiver, o que vc desejar fazer, eu to sempre com vc pra apoiar voce em tudo que quiser fazer, seja loucura, seja algo normal... to la pra voce sempre 24h!
+            </p>
+        </div>
+
+        <!-- BARRA DE EXPERIÊNCIA (XP BAR) -->
+        <div class="relative pt-4">
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 z-10 font-mc-title text-sm sm:text-base mc-xp-level-text whitespace-nowrap">
+                Nível 266
+            </div>
+            <div class="mc-xp-bar-container w-full">
+                <div class="mc-xp-bar-fill"></div>
+                <div class="mc-xp-segments"></div>
+            </div>
+            <div class="text-center font-mc-body text-base sm:text-lg text-[#3F3F3F] mt-1">
+                266 Dias de Duo (23 Mar ➔ 13 Dez) • XP Máximo
+            </div>
+        </div>
+
+    </main>
+
+    <!-- TOOLTIP FLUTUANTE QUE SEGUE O CURSOR NO DESKTOP -->
+    <div id="floating-tooltip" class="mc-tooltip fixed hidden max-w-xs sm:max-w-sm p-3">
+        <div id="tt-title" class="font-mc-title text-xs leading-snug mb-1"></div>
+        <div id="tt-date" class="font-mc-body text-base text-[#AAAAAA] mb-1"></div>
+        <div id="tt-enchants" class="font-mc-body text-base text-[#AAAAAA] leading-tight mb-2"></div>
+        <div id="tt-desc" class="font-mc-body text-lg text-[#FFFFFF] leading-snug"></div>
+        <div class="font-mc-body text-sm text-[#5555FF] mt-1.5">minecraft:duo_memory</div>
+    </div>
+
+    <!-- MODAL "LIVRO DE MEMÓRIAS" (INSPECIONAR TODOS) -->
+    <div id="book-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-3 sm:p-6">
+        <div class="mc-window w-full max-w-2xl max-h-[88vh] flex flex-col p-4 sm:p-5">
+            <div class="flex items-center justify-between border-b-2 border-[#8B8B8B] pb-3 mb-3">
+                <h2 class="font-mc-title text-xs sm:text-sm text-[#3F3F3F]">
+                    📖 Crônicas da Duozona (Completo)
+                </h2>
+                <button id="btn-close-modal" class="mc-btn px-3 py-1 font-mc-title text-xs">
+                    X
+                </button>
+            </div>
+            
+            <div id="book-content" class="overflow-y-auto pr-2 space-y-3 flex-1">
+                <!-- Lista completa gerada via JS -->
+            </div>
+
+            <div class="pt-3 mt-3 border-t-2 border-[#8B8B8B] flex justify-end">
+                <button id="btn-close-modal-bottom" class="mc-btn px-4 py-1.5 font-mc-body text-lg">
+                    Fechar Livro
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SINTETIZADOR DE SONS DO MINECRAFT (Web Audio API)
+         * Gera o clique clássico da GUI, som de Orbe de XP e sons oficiais de Fogos de Artifício!
+         */
+        class MinecraftSoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playClick(pitch = 1.0) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(520 * pitch, now);
+                    osc.frequency.exponentialRampToValueAtTime(340 * pitch, now + 0.045);
+
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } catch (e) {}
+            }
+
+            playXpOrb() {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const notes = [880, 1174.66, 1396.91, 1760];
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+                        gain.gain.setValueAtTime(0.11, now + idx * 0.065);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.25);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.065);
+                        osc.stop(now + idx * 0.065 + 0.26);
+                    });
+                } catch (e) {}
+            }
+
+            // Som de subida/assobio do foguete do Minecraft
+            playFireworkLaunch() {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const duration = 0.55;
+
+                    // Ruído filtrado simulando o chiado do foguete subindo
+                    const bufferSize = this.ctx.sampleRate * duration;
+                    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = Math.random() * 2 - 1;
+                    }
+
+                    const whiteNoise = this.ctx.createBufferSource();
+                    whiteNoise.buffer = noiseBuffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(900, now);
+                    filter.frequency.exponentialRampToValueAtTime(2800, now + duration);
+                    filter.Q.value = 3.5;
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.09, now + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    whiteNoise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    whiteNoise.start(now);
+                    whiteNoise.stop(now + duration);
+                } catch (e) {}
+            }
+
+            // Som grave + crepitação da explosão do foguete no céu
+            playFireworkBlast() {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+
+                    // Impacto grave (boom)
+                    const osc = this.ctx.createOscillator();
+                    const oscGain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(32, now + 0.35);
+
+                    oscGain.gain.setValueAtTime(0.22, now);
+                    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+                    osc.connect(oscGain);
+                    oscGain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.37);
+
+                    // Crepitação (twinkle/crackle)
+                    const crackleDuration = 0.45;
+                    const bufferSize = this.ctx.sampleRate * crackleDuration;
+                    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() > 0.65) ? (Math.random() * 2 - 1) : 0;
+                    }
+
+                    const crackle = this.ctx.createBufferSource();
+                    crackle.buffer = noiseBuffer;
+
+                    const crackleFilter = this.ctx.createBiquadFilter();
+                    crackleFilter.type = 'highpass';
+                    crackleFilter.frequency.value = 1400;
+
+                    const crackleGain = this.ctx.createGain();
+                    crackleGain.gain.setValueAtTime(0.12, now + 0.05);
+                    crackleGain.gain.exponentialRampToValueAtTime(0.001, now + crackleDuration);
+
+                    crackle.connect(crackleFilter);
+                    crackleFilter.connect(crackleGain);
+                    crackleGain.connect(this.ctx.destination);
+
+                    crackle.start(now + 0.04);
+                    crackle.stop(now + crackleDuration);
+                } catch (e) {}
+            }
+        }
+
+        const sound = new MinecraftSoundEngine();
+
+        /**
+         * SISTEMA DE FOGOS DE ARTIFÍCIO PIXEL ART (MINECRAFT FIREWORKS ENGINE)
+         */
+        class MinecraftFireworksSystem {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.rockets = [];
+                this.particles = [];
+                this.palette = [
+                    '#FF3B3B', // Vermelho
+                    '#55FF55', // Verde Limão
+                    '#55FFFF', // Diamante / Ciano
+                    '#FF55FF', // Magenta
+                    '#FFFF55', // Amarelo Ouro
+                    '#FFAA00', // Laranja
+                    '#FFFFFF', // Branco Estrela
+                    '#B967FF'  // Roxo Encantado
+                ];
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                this.animate();
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            launchSalvo(count = 5) {
+                for (let i = 0; i < count; i++) {
+                    setTimeout(() => {
+                        this.spawnRocket();
+                    }, i * 240);
+                }
+            }
+
+            spawnRocket() {
+                const margin = Math.min(120, this.canvas.width * 0.15);
+                const startX = margin + Math.random() * (this.canvas.width - margin * 2);
+                const startY = this.canvas.height + 10;
+                const targetY = this.canvas.height * (0.16 + Math.random() * 0.28);
+                const color1 = this.palette[Math.floor(Math.random() * this.palette.length)];
+                const color2 = this.palette[Math.floor(Math.random() * this.palette.length)];
+                const shape = Math.random() > 0.45 ? 'star' : 'sphere';
+
+                this.rockets.push({
+                    x: startX,
+                    y: startY,
+                    vx: (Math.random() - 0.5) * 2.2,
+                    vy: -(9 + Math.random() * 3.5),
+                    targetY,
+                    color1,
+                    color2,
+                    shape,
+                    trailTimer: 0
+                });
+
+                sound.playFireworkLaunch();
+            }
+
+            explode(rocket) {
+                sound.playFireworkBlast();
+                const particleCount = rocket.shape === 'star' ? 60 : 54;
+
+                for (let i = 0; i < particleCount; i++) {
+                    const angle = (Math.PI * 2 * i) / particleCount;
+                    let speed;
+
+                    if (rocket.shape === 'star') {
+                        // Formato de estrela de 5 pontas igual ao Firework Star do Minecraft
+                        const starFactor = 0.55 + 0.55 * Math.abs(Math.cos(angle * 2.5));
+                        speed = (3.2 + Math.random() * 1.4) * starFactor;
+                    } else {
+                        // Esfera clássica
+                        speed = 1.8 + Math.random() * 3.4;
+                    }
+
+                    const color = i % 2 === 0 ? rocket.color1 : rocket.color2;
+                    this.particles.push({
+                        x: rocket.x,
+                        y: rocket.y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        color,
+                        size: Math.random() > 0.35 ? 6 : 4, // Partículas quadradas pixeladas
+                        alpha: 1,
+                        decay: 0.013 + Math.random() * 0.008,
+                        twinkle: Math.random() > 0.5
+                    });
+                }
+            }
+
+            animate() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Atualiza foguetes subindo
+                for (let i = this.rockets.length - 1; i >= 0; i--) {
+                    const r = this.rockets[i];
+                    r.x += r.vx;
+                    r.y += r.vy;
+                    r.vy *= 0.985;
+
+                    // Desenha o foguete pixelado
+                    this.ctx.fillStyle = '#FFFFFF';
+                    this.ctx.fillRect(Math.round(r.x - 3), Math.round(r.y - 3), 6, 6);
+                    this.ctx.fillStyle = r.color1;
+                    this.ctx.fillRect(Math.round(r.x - 2), Math.round(r.y + 3), 4, 4);
+
+                    // Faíscas do rastro (smoke/sparks)
+                    r.trailTimer++;
+                    if (r.trailTimer % 2 === 0) {
+                        this.particles.push({
+                            x: r.x + (Math.random() - 0.5) * 4,
+                            y: r.y + 6,
+                            vx: (Math.random() - 0.5) * 0.8,
+                            vy: 1.2 + Math.random(),
+                            color: '#E0E0E0',
+                            size: 4,
+                            alpha: 0.75,
+                            decay: 0.035,
+                            twinkle: false
+                        });
+                    }
+
+                    if (r.y <= r.targetY || r.vy >= -2) {
+                        this.explode(r);
+                        this.rockets.splice(i, 1);
+                    }
+                }
+
+                // Atualiza partículas da explosão
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vx *= 0.96;
+                    p.vy = p.vy * 0.96 + 0.075; // Gravidade do Minecraft
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.twinkle && Math.random() > 0.75) {
+                        continue; // Efeito de cintilar
+                    }
+
+                    this.ctx.globalAlpha = Math.max(0, p.alpha);
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.fillRect(
+                        Math.round(p.x - p.size / 2),
+                        Math.round(p.y - p.size / 2),
+                        p.size,
+                        p.size
+                    );
+                }
+
+                this.ctx.globalAlpha = 1;
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        const fireworksCanvas = document.getElementById('fireworks-canvas');
+        const fireworks = new MinecraftFireworksSystem(fireworksCanvas);
+
+        /**
+         * BIBLIOTECA DE ÍCONES PIXEL ART (SVG crispEdges)
+         */
+        const PIXEL_ICONS = {
+            compass: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2V1z"/>
+                <path fill="#8E8E8E" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2V2z"/>
+                <path fill="#D8D8D8" d="M5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1V3z"/>
+                <path fill="#3A3A3A" d="M6 4h4v1h2v6h-2v1H6v-1H4V5h2V4z"/>
+                <path fill="#FF2A2A" d="M9 5h2v2H9V5zM8 7h2v1H8V7z"/>
+                <path fill="#FFFFFF" d="M7 8h2v1H7V8zM5 9h2v2H5V9z"/>
+            </svg>`,
+
+            gift: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M4 2h3v1h2V2h3v2h2v10H2V4h2V2z"/>
+                <path fill="#E63946" d="M3 5h10v8H3V5z"/>
+                <path fill="#FF6B6B" d="M3 5h10v2H3V5z"/>
+                <path fill="#FFD166" d="M7 4h2v9H7V4zM3 8h10v2H3V8zM4 3h3v1H4V3zm5 0h3v1H9V3z"/>
+            </svg>`,
+
+            nametag: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M9 2h5v5l-7 7H2V9l7-7z"/>
+                <path fill="#D9C39E" d="M9 3h4v4l-6 6H3V9l6-6z"/>
+                <path fill="#F3E5C8" d="M9 4h3v3l-5 5H4V9l5-5z"/>
+                <path fill="#5C4033" d="M11 4h1v1h-1V4zM6 8h1v1H6V8zm1-1h1v1H7V7zm-2 2h1v1H5V9z"/>
+                <path fill="#8C6239" d="M12 1h2v2h-1V2h-1V1z"/>
+            </svg>`,
+
+            diamond: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M5 2h6l3 4-6 8-6-8 3-4z"/>
+                <path fill="#2CE8F5" d="M5 3h6l2 3-5 7-5-7 2-3z"/>
+                <path fill="#A8FFFF" d="M5 4h3v2H4l1-2zm1 3h2v5L6 7z"/>
+                <path fill="#0095E9" d="M9 4h2l1 2H9V4zm0 3h3l-3 5V7z"/>
+            </svg>`,
+
+            potion: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M6 1h4v2H9v2h3v2h1v6h-1v1H4v-1H3V7h1V5h3V3H6V1z"/>
+                <path fill="#A06CD5" d="M7 2h2v1H7V2z"/>
+                <path fill="#D8F3DC" d="M7 3h2v2H7V3z"/>
+                <path fill="#FF4D8D" d="M4 7h8v6H4V7z"/>
+                <path fill="#FF85B3" d="M5 6h6v1H5V6zm0 2h2v3H5V8z"/>
+                <path fill="#FFFFFF" d="M5 8h1v2H5V8z"/>
+            </svg>`,
+
+            goldenApple: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M7 1h2v2h2v1h2v2h1v5h-1v2h-2v1H5v-1H3v-2H2V6h1V4h2V3h2V1z"/>
+                <path fill="#FFD60A" d="M5 4h6v1h2v6h-2v2H5v-2H3V5h2V4z"/>
+                <path fill="#FFF3B0" d="M5 5h2v3H5V5z"/>
+                <path fill="#E85D04" d="M10 6h2v5h-2v1H6v-1h4V6z"/>
+                <path fill="#7F4F24" d="M7 2h2v2H7V2z"/>
+            </svg>`,
+
+            book: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M3 2h9v1h1v10h-1v1H3v-1H2V3h1V2z"/>
+                <path fill="#7F4F24" d="M3 3h8v10H3V3z"/>
+                <path fill="#B08968" d="M4 3h7v9H4V3z"/>
+                <path fill="#FFF8E7" d="M11 4h1v8h-1V4z"/>
+                <path fill="#FFD166" d="M6 6h3v3H6V6z"/>
+                <path fill="#FFFFFF" d="M12 1h2v2h-1v2h-1V3h-1V2h1V1z"/>
+            </svg>`,
+
+            totem: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M5 2h6v2h3v3h-2v2h-1v5H5V9H4V7H2V4h3V2z"/>
+                <path fill="#FFD166" d="M5 3h6v10H5V3zM3 5h2v2H3V5zm8 0h2v2h-2V5z"/>
+                <path fill="#F4A261" d="M6 8h4v5H6V8z"/>
+                <path fill="#2EC4B6" d="M6 5h1v1H6V5zm3 0h1v1H9V5z"/>
+                <path fill="#FFF3B0" d="M6 3h4v1H6V3z"/>
+            </svg>`,
+
+            goldSword: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M11 2h3v3l-5 5 1 1-1 1-1-1-3 3H2v-3l3-3-1-1 1-1 1 1 5-5z"/>
+                <path fill="#FFF066" d="M11 3h2v2l-5 5-2-2 5-5z"/>
+                <path fill="#FFAA00" d="M12 4h1v1l-5 5-1-1 5-5zM4 8l4 4-1 1-4-4 1-1z"/>
+                <path fill="#6F4E37" d="M3 11l2 2-2 1-1-1 1-2z"/>
+            </svg>`,
+
+            dragonEgg: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M6 1h4v2h2v3h1v5h-1v2h-2v1H6v-1H4v-2H3V6h1V3h2V1z"/>
+                <path fill="#240046" d="M6 2h4v2h2v7h-2v2H6v-2H4V4h2V2z"/>
+                <path fill="#5A189A" d="M6 4h2v2H6V4zm3 2h2v2H9V6zM5 8h2v2H5V8zm3 2h2v2H8v-2z"/>
+                <path fill="#C77DFF" d="M6 4h1v1H6V4zm3 2h1v1H9V6z"/>
+            </svg>`,
+
+            pcSetup: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M2 2h12v9H9v2h3v1H4v-1h3v-2H2V2z"/>
+                <path fill="#4A4E69" d="M3 3h10v7H3V3z"/>
+                <path fill="#3A86FF" d="M4 4h8v5H4V4z"/>
+                <path fill="#FF006E" d="M5 5h3v1H5V5zm0 2h5v1H5V7z"/>
+                <path fill="#9A8C98" d="M7 11h2v2H7v-2zm-2 2h6v1H5v-1z"/>
+            </svg>`,
+
+            enderEye: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2V2z"/>
+                <path fill="#1B4332" d="M5 3h6v2h2v6h-2v2H5v-2H3V5h2V3z"/>
+                <path fill="#40916C" d="M5 4h6v8H5V4z"/>
+                <path fill="#95D5B2" d="M6 5h4v6H6V5z"/>
+                <path fill="#081C15" d="M7 5h2v6H7V5z"/>
+                <path fill="#FFFFFF" d="M6 5h1v2H6V5z"/>
+            </svg>`,
+
+            mapTicket: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M2 3h12v10H2V3z"/>
+                <path fill="#F4EBD0" d="M3 4h10v8H3V4z"/>
+                <path fill="#52B788" d="M4 5h4v3H4V5zm5 3h3v3H9V8z"/>
+                <path fill="#48CAE4" d="M4 8h5v3H4V8z"/>
+                <path fill="#E63946" d="M9 5h2v2H9V5z"/>
+            </svg>`,
+
+            emerald: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M5 2h6v2h2v8h-2v2H5v-2H3V4h2V2z"/>
+                <path fill="#17DD62" d="M5 3h6v2h1v6h-1v2H5v-2H4V5h1V3z"/>
+                <path fill="#82FF9E" d="M6 4h3v2H5V5h1V4zm0 2h1v4H6V6z"/>
+                <path fill="#008736" d="M9 6h2v5H9v1H6v-1h3V6z"/>
+            </svg>`,
+
+            musicDisc: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2V2z"/>
+                <path fill="#2B2D42" d="M5 3h6v2h2v6h-2v2H5v-2H3V5h2V3z"/>
+                <path fill="#4A4E69" d="M5 4h2v1H5V4zm4 7h2v1H9v-1z"/>
+                <path fill="#FFD166" d="M6 6h4v4H6V6z"/>
+                <path fill="#1E1E1E" d="M7 7h2v2H7V7z"/>
+            </svg>`,
+
+            rpCar: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M4 4h8l2 3v5h-2v2h-2v-2H6v2H4v-2H2V7l2-3z"/>
+                <path fill="#9B5DE5" d="M4 5h8l1 2v4H3V7l1-2z"/>
+                <path fill="#00F5D4" d="M5 6h6v2H5V6z"/>
+                <path fill="#FEE440" d="M3 8h2v1H3V8zm8 0h2v1h-2V8z"/>
+                <path fill="#22223B" d="M4 11h2v2H4v-2zm6 0h2v2h-2v-2z"/>
+            </svg>`,
+
+            commandBlock: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#1E1E1E" d="M2 2h12v12H2V2z"/>
+                <path fill="#D4845A" d="M3 3h10v10H3V3z"/>
+                <path fill="#A65E3A" d="M3 3h10v1H3V3zm0 9h10v1H3v-1zM3 3h1v10H3V3zm9 0h1v10h-1V3z"/>
+                <path fill="#4A4A4A" d="M5 5h6v6H5V5z"/>
+                <path fill="#55FF55" d="M6 6h1v1H6V6zm3 0h1v1H9V6z"/>
+                <path fill="#FF5555" d="M7 7h2v2H7V7z"/>
+                <path fill="#55FFFF" d="M6 9h1v1H6V9zm3 0h1v1H9V9z"/>
+            </svg>`,
+
+            netherStar: `<svg class="pixel-icon" viewBox="0 0 16 16">
+                <path fill="#3A2800" d="M7 0h2v4h2v1h4v2h-3v2h1v4h-3v-1H6v1H3V9h1V7H1V5h4V4h2V0z"/>
+                <path fill="#FFF3B0" d="M7 1h2v4h5v2h-3v5H9v-1H7v1H5V7H2V5h5V1z"/>
+                <path fill="#FFFFFF" d="M7 4h2v6H7V4zM5 6h6v2H5V6z"/>
+                <path fill="#FFD60A" d="M6 5h1v1H6V5zm3 0h1v1H9V5zM6 8h1v1H6V8zm3 0h1v1H9V8z"/>
+            </svg>`
+        };
+
+        /**
+         * DADOS DAS 18 MEMÓRIAS DA DUOZONA
+         */
+        const DUO_MEMORIES = [
+            {
+                id: 1,
+                title: "23 Mar. — O Início de Tudo",
+                shortDate: "23/03",
+                fullDate: "23 de Março",
+                rarity: "Raro",
+                rarityColor: "#55FFFF",
+                enchanted: false,
+                icon: PIXEL_ICONS.compass,
+                enchants: ["Spawn Perfeito I", "Destino Traçado"],
+                description: "Conheço ela. O dia em que a melhor duo do servidor nasceu."
+            },
+            {
+                id: 2,
+                title: "24 Mar. — Primeiro Presentinho",
+                shortDate: "24/03",
+                fullDate: "24 de Março",
+                rarity: "Incomum",
+                rarityColor: "#FFFF55",
+                enchanted: false,
+                icon: PIXEL_ICONS.gift,
+                enchants: ["Generosidade I", "Início de Tudo"],
+                description: "Primeiro presentinho de duo. Já começou no pique certo."
+            },
+            {
+                id: 3,
+                title: "25 Mar. — Oficialmente Duo",
+                shortDate: "25/03",
+                fullDate: "25 de Março",
+                rarity: "Raro",
+                rarityColor: "#55FFFF",
+                enchanted: true,
+                icon: PIXEL_ICONS.nametag,
+                enchants: ["Vínculo Oficial I", "Sem Despawn"],
+                description: "Já chamo ela de duo. Sem volta a partir daqui."
+            },
+            {
+                id: 4,
+                title: "25 Mai. — Missão Skin Concluída",
+                shortDate: "25/05",
+                fullDate: "25 de Maio",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                icon: PIXEL_ICONS.diamond,
+                enchants: ["Mira Abençoada III", "Pedido Atendido"],
+                description: "Ela me diz 'quero tanto essa skin' e eu resolvo pra ela."
+            },
+            {
+                id: 5,
+                title: "10 Jun. — A Primeira Treta (e o Perdão)",
+                shortDate: "10/06",
+                fullDate: "10 de Junho",
+                rarity: "Raro",
+                rarityColor: "#55FFFF",
+                enchanted: true,
+                icon: PIXEL_ICONS.potion,
+                enchants: ["Regeneração II (02:00)", "Trégua Selada"],
+                description: "A gente briga feio e ela fica 2 dias brava cmg, mas me perdoa."
+            },
+            {
+                id: 6,
+                title: "10 Jun. — Quarto Presentinho",
+                shortDate: "10/06",
+                fullDate: "10 de Junho",
+                rarity: "Incomum",
+                rarityColor: "#FFFF55",
+                enchanted: false,
+                count: "4",
+                icon: PIXEL_ICONS.goldenApple,
+                enchants: ["Sorte IV", "Parceria Forte"],
+                description: "Já tamo no 4 presentinho. A parceria só cresce."
+            },
+            {
+                id: 7,
+                title: "17 Jun. — Apelidos de Duo",
+                shortDate: "17/06",
+                fullDate: "17 de Junho",
+                rarity: "Raro",
+                rarityColor: "#55FFFF",
+                enchanted: false,
+                icon: PIXEL_ICONS.book,
+                enchants: ["Vocabulário Próprio V", "Resenha Interna"],
+                description: "Começamos os 'apelidos de duo'. Código próprio desbloqueado."
+            },
+            {
+                id: 8,
+                title: "31 Jul. — Nasce a Duozona",
+                shortDate: "31/07",
+                fullDate: "31 de Julho",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                icon: PIXEL_ICONS.totem,
+                enchants: ["Patente Máxima", "Duozona Oficial"],
+                description: "Começo a chamar ela de duozona. Evolução máxima de patente."
+            },
+            {
+                id: 9,
+                title: "8 Ago. — A Sublime Veio",
+                shortDate: "08/08",
+                fullDate: "8 de Agosto",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                icon: PIXEL_ICONS.goldSword,
+                enchants: ["Afiada V", "Sonho Realizado"],
+                description: "Compramos a sublime q ce queria. Só bala cantando."
+            },
+            {
+                id: 10,
+                title: "7 Set. — Tetra no Minezinho",
+                shortDate: "07/09",
+                fullDate: "7 de Setembro",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                count: "4",
+                icon: PIXEL_ICONS.dragonEgg,
+                enchants: ["Matadores de Dragão IV", "Speedrun de Duo"],
+                description: "Zeramos o minezinho pela 4 vez juntinhos. O Ender Dragon já pede arrego."
+            },
+            {
+                id: 11,
+                title: "12 Out. — Setup da Duozona",
+                shortDate: "12/10",
+                fullDate: "12 de Outubro",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                icon: PIXEL_ICONS.pcSetup,
+                enchants: ["FPS Infinito", "Setup Montado"],
+                description: "Montamos seu pczinho. Upgrade lendário concluído com sucesso."
+            },
+            {
+                id: 12,
+                title: "13 Out. — Sonho ao Vivo",
+                shortDate: "13/10",
+                fullDate: "13 de Outubro",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                icon: PIXEL_ICONS.enderEye,
+                enchants: ["Ao Vivo I", "Brilho Próprio"],
+                description: "Realizamos o sonho de abrir live. Palco montado pra brilhar."
+            },
+            {
+                id: 13,
+                title: "2 Nov. — Férias de Melhores do Mundo",
+                shortDate: "02/11",
+                fullDate: "2 de Novembro",
+                rarity: "Raro",
+                rarityColor: "#55FFFF",
+                enchanted: false,
+                icon: PIXEL_ICONS.mapTicket,
+                enchants: ["Modo Descanso", "Melhores do Mundo"],
+                description: "Eu anuncio as nossas férias de melhores do mundo. Merecido demais."
+            },
+            {
+                id: 14,
+                title: "27 Nov. — Presentinho da Duozona",
+                shortDate: "27/11",
+                fullDate: "27 de Novembro",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                icon: PIXEL_ICONS.emerald,
+                enchants: ["Gratidão X", "Alegria Pura :))"],
+                description: "Eu ganho um presentinho da duozona :)). Moral lá em cima."
+            },
+            {
+                id: 15,
+                title: "2 Dez. — Ouvinte #1",
+                shortDate: "02/12",
+                fullDate: "2 de Dezembro",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                count: "#1",
+                icon: PIXEL_ICONS.musicDisc,
+                enchants: ["Fã Número 1", "Repeat Infinito"],
+                description: "Posto meu top 1 no insta pra apoiar ela. Fã número 1 oficial."
+            },
+            {
+                id: 16,
+                title: "7 Dez. — Rolê no RPzinho",
+                shortDate: "07/12",
+                fullDate: "7 de Dezembro",
+                rarity: "Raro",
+                rarityColor: "#55FFFF",
+                enchanted: false,
+                icon: PIXEL_ICONS.rpCar,
+                enchants: ["Multiverso I", "Caos na Cidade"],
+                description: "Eu começo a jogar com ela no rpzinho. Mais uma história pra conta."
+            },
+            {
+                id: 17,
+                title: "13 Dez. — Esse Codiguinho",
+                shortDate: "13/12",
+                fullDate: "13 de Dezembro",
+                rarity: "Épico",
+                rarityColor: "#FF55FF",
+                enchanted: true,
+                icon: PIXEL_ICONS.commandBlock,
+                enchants: ["/give @a amizade_eterna 1"],
+                description: "To fazendo esse codiguinho. Pra guardar tudo isso pra sempre."
+            },
+            {
+                id: 18,
+                title: "Eterno — Para a Melhor Duo do Mundo",
+                shortDate: "∞",
+                fullDate: "23 de Março — Para Sempre",
+                rarity: "Mítico",
+                rarityColor: "#FFAA00",
+                enchanted: true,
+                isMythic: true,
+                icon: PIXEL_ICONS.netherStar,
+                enchants: [
+                    "Amizade Inquebrável X",
+                    "Perdão Infinito V",
+                    "Apoio 24h (Modo Loucura & Normal)"
+                ],
+                description: "E o mais importante: nunca deixa de ser essa pessoa q tu é. Toda vez q te irrito eu penso 'mds pq q eu estresso ela, ela é a melhor duo do mundo e ngm é desse jeitoo', mas ce me perdoa pq nossa amizade é a coisa mais forte q existe no mundo. Por mais q eu estresse vc, me fala q sabe o quanto gosto de vccc :)) E acho q ja sabe disso, mas onde vc tiver, o que vc desejar fazer, eu to sempre com vc pra apoiar voce em tudo que quiser fazer, seja loucura, seja algo normal... to la pra voce sempre 24h!"
+            }
+        ];
+
+        // Referências do DOM
+        const chestGrid = document.getElementById('chest-grid');
+        const mythicContainer = document.getElementById('mythic-slot-container');
+        const floatingTooltip = document.getElementById('floating-tooltip');
+        
+        // Elementos da Tooltip Flutuante
+        const ttTitle = document.getElementById('tt-title');
+        const ttDate = document.getElementById('tt-date');
+        const ttEnchants = document.getElementById('tt-enchants');
+        const ttDesc = document.getElementById('tt-desc');
+
+        // Elementos do Painel Fixo de Inspeção
+        const inspTitle = document.getElementById('insp-title');
+        const inspDate = document.getElementById('insp-date');
+        const inspRarityBadge = document.getElementById('insp-rarity-badge');
+        const inspEnchants = document.getElementById('insp-enchants');
+        const inspDesc = document.getElementById('insp-desc');
+
+        let activeSlotElement = null;
+
+        /**
+         * Atualiza o painel fixo de leitura
+         */
+        function updateInspectorPanel(item, slotEl) {
+            if (activeSlotElement) {
+                activeSlotElement.classList.remove('active-slot');
+            }
+            if (slotEl) {
+                slotEl.classList.add('active-slot');
+                activeSlotElement = slotEl;
+            }
+
+            inspTitle.textContent = item.title;
+            inspTitle.style.color = item.rarityColor;
+            inspDate.textContent = item.fullDate;
+            inspRarityBadge.textContent = item.rarity;
+            inspRarityBadge.style.color = item.rarityColor;
+
+            inspEnchants.innerHTML = item.enchants
+                .map(e => `<div>${e}</div>`)
+                .join('');
+
+            inspDesc.textContent = item.description;
+        }
+
+        /**
+         * Posiciona e exibe a Tooltip oficial do Minecraft seguindo o cursor
+         */
+        function showFloatingTooltip(item, event) {
+            if (window.matchMedia('(pointer: coarse)').matches) return;
+
+            ttTitle.textContent = item.title;
+            ttTitle.style.color = item.rarityColor;
+            ttDate.textContent = item.fullDate;
+            ttEnchants.innerHTML = item.enchants.map(e => `<div>${e}</div>`).join('');
+            ttDesc.textContent = item.description;
+
+            floatingTooltip.classList.remove('hidden');
+            moveFloatingTooltip(event);
+        }
+
+        function moveFloatingTooltip(event) {
+            if (floatingTooltip.classList.contains('hidden')) return;
+
+            const offset = 16;
+            const rect = floatingTooltip.getBoundingClientRect();
+            let x = event.clientX + offset;
+            let y = event.clientY - 12;
+
+            if (x + rect.width > window.innerWidth - 12) {
+                x = event.clientX - rect.width - offset;
+            }
+            if (y + rect.height > window.innerHeight - 12) {
+                y = window.innerHeight - rect.height - 12;
+            }
+            if (y < 12) y = 12;
+
+            floatingTooltip.style.left = `${x}px`;
+            floatingTooltip.style.top = `${y}px`;
+        }
+
+        function hideFloatingTooltip() {
+            floatingTooltip.classList.add('hidden');
+        }
+
+        /**
+         * Cria um elemento de Slot do Inventário
+         */
+        function createSlotElement(item, isMythic = false) {
+            const slot = document.createElement('div');
+            slot.className = isMythic
+                ? 'mc-slot mc-slot-mythic enchanted-glint w-20 h-20 sm:w-24 sm:h-24'
+                : `mc-slot aspect-square w-full ${item.enchanted ? 'enchanted-glint' : ''}`;
+
+            slot.setAttribute('role', 'button');
+            slot.setAttribute('tabindex', '0');
+            slot.setAttribute('aria-label', `${item.title} - ${item.fullDate}`);
+
+            if (!isMythic) {
+                const dateBadge = document.createElement('span');
+                dateBadge.className = 'slot-date-tag';
+                dateBadge.textContent = item.shortDate;
+                slot.appendChild(dateBadge);
+            }
+
+            slot.insertAdjacentHTML('beforeend', item.icon);
+
+            if (item.count) {
+                const countEl = document.createElement('span');
+                countEl.className = 'slot-count';
+                countEl.textContent = item.count;
+                slot.appendChild(countEl);
+            }
+
+            slot.addEventListener('mouseenter', (e) => {
+                sound.playClick(isMythic ? 1.35 : 1.05);
+                updateInspectorPanel(item, slot);
+                showFloatingTooltip(item, e);
+            });
+
+            slot.addEventListener('mousemove', (e) => {
+                moveFloatingTooltip(e);
+            });
+
+            slot.addEventListener('mouseleave', () => {
+                hideFloatingTooltip();
+            });
+
+            slot.addEventListener('click', () => {
+                if (isMythic) {
+                    sound.playXpOrb();
+                    fireworks.launchSalvo(6);
+                } else {
+                    sound.playClick(0.95);
+                }
+                updateInspectorPanel(item, slot);
+            });
+
+            return slot;
+        }
+
+        /**
+         * Renderiza os 17 primeiros itens + 10 slots vazios (totalizando exatamente 27 slots clássicos de baú)
+         * e o 18º item Mítico em destaque abaixo!
+         */
+        function renderChest() {
+            const regularItems = DUO_MEMORIES.slice(0, 17);
+            const mythicItem = DUO_MEMORIES[17];
+
+            regularItems.forEach((item) => {
+                const slotEl = createSlotElement(item, false);
+                chestGrid.appendChild(slotEl);
+            });
+
+            // Preenche até completar os 27 slots (3 fileiras de 9) do baú clássico do Minecraft
+            const emptySlotsCount = 27 - regularItems.length;
+            for (let i = 0; i < emptySlotsCount; i++) {
+                const emptySlot = document.createElement('div');
+                emptySlot.className = 'mc-slot aspect-square w-full opacity-70 cursor-default';
+                emptySlot.title = 'Espaço reservado para novas memórias da duo...';
+                chestGrid.appendChild(emptySlot);
+            }
+
+            // Renderiza o Item Final Mítico centralizado
+            const mythicSlotEl = createSlotElement(mythicItem, true);
+            mythicContainer.appendChild(mythicSlotEl);
+
+            // Deixa o item mítico pré-selecionado no painel inferior ao abrir a página
+            updateInspectorPanel(mythicItem, mythicSlotEl);
+        }
+
+        /**
+         * Botão e Atalho de Fogos de Artifício
+         */
+        const btnFireworks = document.getElementById('btn-fireworks');
+        btnFireworks.addEventListener('click', () => {
+            sound.playClick(1.25);
+            fireworks.launchSalvo(6);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'f' || e.key === 'F') {
+                fireworks.launchSalvo(5);
+            }
+        });
+
+        /**
+         * Controle de Som (Botão ON/OFF)
+         */
+        const btnSound = document.getElementById('btn-sound');
+        const soundIcon = document.getElementById('sound-icon');
+        const soundLabel = document.getElementById('sound-label');
+
+        btnSound.addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            soundIcon.textContent = sound.enabled ? '🔊' : '🔇';
+            soundLabel.textContent = sound.enabled ? 'Som: ON' : 'Som: OFF';
+            if (sound.enabled) {
+                sound.playClick(1.2);
+            }
+        });
+
+        /**
+         * Modal "Livro de Memórias" (Inspecionar Todos)
+         */
+        const bookModal = document.getElementById('book-modal');
+        const bookContent = document.getElementById('book-content');
+        const btnBookMode = document.getElementById('btn-book-mode');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const btnCloseModalBottom = document.getElementById('btn-close-modal-bottom');
+
+        function populateBookModal() {
+            bookContent.innerHTML = DUO_MEMORIES.map((item) => `
+                <div class="bg-[#100010] border-2 ${item.isMythic ? 'border-[#FFAA00]' : 'border-[#5000FF]'} p-3 flex items-start gap-3">
+                    <div class="w-12 h-12 shrink-0 bg-[#8B8B8B] border-2 border-[#373737] flex items-center justify-center p-1">
+                        ${item.icon}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-1">
+                            <span class="font-mc-title text-[11px] sm:text-xs" style="color: ${item.rarityColor}">
+                                ${item.id}. ${item.title}
+                            </span>
+                            <span class="font-mc-body text-base text-[#AAAAAA]">
+                                ${item.fullDate}
+                            </span>
+                        </div>
+                        <p class="font-mc-body text-lg sm:text-xl text-white mt-1 leading-snug">
+                            ${item.description}
+                        </p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        btnBookMode.addEventListener('click', () => {
+            sound.playClick(1.1);
+            populateBookModal();
+            bookModal.classList.remove('hidden');
+            bookModal.classList.add('flex');
+        });
+
+        function closeBookModal() {
+            sound.playClick(0.85);
+            bookModal.classList.add('hidden');
+            bookModal.classList.remove('flex');
+        }
+
+        btnCloseModal.addEventListener('click', closeBookModal);
+        btnCloseModalBottom.addEventListener('click', closeBookModal);
+        bookModal.addEventListener('click', (e) => {
+            if (e.target === bookModal) closeBookModal();
+        });
+
+        // Inicializa a interface
+        renderChest();
+    </script>
+</body>
+</html>
